@@ -1,0 +1,32 @@
+name: Dart SDK Mirror
+
+on:
+  workflow_dispatch:   # اجرای دستی
+  schedule:
+    - cron: '0 3 * * 0'  # هر هفته (اختیاری)
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Dart SDK
+        run: |
+          curl -L --retry 5 --retry-delay 5 \
+          -o dartsdk.zip \
+          https://storage.googleapis.com/dart-archive/channels/stable/release/latest/sdk/dartsdk-linux-x64-release.zip
+
+      - name: Get Dart Version
+        id: version
+        run: |
+          VERSION=$(curl -s https://storage.googleapis.com/dart-archive/channels/stable/release/latest/VERSION | grep version | cut -d '"' -f4)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Dart SDK v${{ steps.version.outputs.version }}
+          files: dartsdk.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
